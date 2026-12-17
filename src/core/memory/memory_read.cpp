@@ -1163,7 +1163,6 @@ template <typename T> T Memory::ioRead(CpuId id, uint32_t address) {
             switch (base) {
                 DEF_IO08(0x10000000, data = readCfg9Sysprot9()) // CFG9_SYSPROT9
                 DEF_IO08(0x10000001, data = readCfg9Sysprot11()) // CFG9_SYSPROT11
-                DEF_IO08(0x10000002, data = readCfg9Rst11()) // CFG9_RST11
                 DEF_IO16(0x10000010, data = core.cartridge.readCfg9CardPower()) // CFG9_CARD_POWER
                 DEF_IO32(0x10000200, data = readCfg9Extmemcnt9()) // CFG9_EXTMEMCNT9
                 DEF_IO16(0x10000FFC, data = core.interrupts.readCfg11Socinfo()) // CFG9_MPCORECFG

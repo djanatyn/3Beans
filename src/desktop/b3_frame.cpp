@@ -17,8 +17,6 @@
     along with 3Beans. If not, see <https://www.gnu.org/licenses/>.
 */
 
-#include <cstdlib>
-
 #include "b3_frame.h"
 #include "b3_canvas_ogl.h"
 #include "b3_canvas_soft.h"
@@ -155,10 +153,6 @@ b3Frame::b3Frame(): wxFrame(nullptr, wxID_ANY, "3Beans") {
         joystick = nullptr;
         joyTimer = nullptr;
     }
-
-    // Allow automated debugging runs to start the core without UI input
-    if (std::getenv("3BEANS_AUTO_START"))
-        CallAfter([this]() { startCore(true); });
 }
 
 void b3Frame::runCore() {

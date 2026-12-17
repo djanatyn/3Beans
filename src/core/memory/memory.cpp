@@ -67,7 +67,6 @@ void Memory::reset() {
     memset(cfg11Wram32kData, 0, sizeof(cfg11Wram32kData));
     cfg11BrOverlayCnt = cfg11BrOverlayVal = cfg11MpCnt = 0;
     cfg9Sysprot9 = cfg9Sysprot11 = cfg9Extmemcnt9 = 0;
-    cfg9Rst11 = BIT(0);
     memset(boot11StackRam, 0, sizeof(boot11StackRam));
     memset(boot11StackWritten, 0, sizeof(boot11StackWritten));
     updateMap(false, 0x0, 0xFFFFFFFF);
@@ -179,16 +178,14 @@ template <typename T> T Memory::readFallback(CpuId id, uint32_t address) {
         if (valid) {
             T value = 0;
             for (uint32_t i = 0; i < sizeof(T); i++)
-            value |= T(boot11StackRam[(address + i) & 0x1FFF]) << (i << 3);
+                value |= T(boot11StackRam[(address + i) & 0x1FFF]) << (i << 3);
             return value;
         }
     }
 
     // Handle the ARM11 bootrom overlay if reads to it have fallen through
-    if (id != ARM9 && (address < 0x20000 || address >= 0xFFFF0000)) {
-        uint32_t value = (address == *core.arms[id].registers[15]) ? 0xE59FF018 : cfg11BrOverlayVal;
-        return value;
-    }
+    if (id != ARM9 && (address < 0x20000 || address >= 0xFFFF0000))
+        return (address == *core.arms[id].registers[15]) ? 0xE59FF018 : cfg11BrOverlayVal;
 
     // Catch reads from unmapped memory
     if (id == ARM9)
@@ -299,15 +296,6 @@ void Memory::writeCfg9Sysprot11(uint8_t value) {
     updateMap(false, 0x8000, 0xFFFF);
     updateMap(false, 0x18000, 0x1FFFF);
     updateMap(false, 0xFFFF8000, 0xFFFFFFFF);
-}
-
-void Memory::writeCfg9Rst11(uint8_t value) {
-    // Release the ARM11 cores when Boot9 clears the reset bit
-    if ((cfg9Rst11 & BIT(0)) && !(value & BIT(0))) {
-        cfg9Rst11 = 0;
-        core.arms[ARM11A].unhalt(BIT(0));
-        core.arms[ARM11B].unhalt(BIT(0));
-    }
 }
 
 void Memory::writeCfg9Extmemcnt9(uint32_t mask, uint32_t value) {

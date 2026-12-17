@@ -73,7 +73,6 @@ public:
     template <typename T> void writeFallback(CpuId id, uint32_t address, T value);
 
     void markBoot11StackWrite(uint32_t address, uint32_t size);
-    uint8_t readCfg9Rst11() { return cfg9Rst11; }
 
 private:
     Core &core;
@@ -97,7 +96,6 @@ private:
     uint32_t cfg11MpCnt = 0;
     uint8_t cfg9Sysprot9 = 0;
     uint8_t cfg9Sysprot11 = 0;
-    uint8_t cfg9Rst11 = BIT(0);
     uint32_t cfg9Extmemcnt9 = 0;
     uint32_t cfg9Bootenv = 0;
     uint32_t prngSource[3] = {};
@@ -126,7 +124,6 @@ private:
     void writeCfg11MpCnt(uint32_t mask, uint32_t value);
     void writeCfg9Sysprot9(uint8_t value);
     void writeCfg9Sysprot11(uint8_t value);
-    void writeCfg9Rst11(uint8_t value);
     void writeCfg9Extmemcnt9(uint32_t mask, uint32_t value);
     void writeCfg9Bootenv(uint32_t mask, uint32_t value);
 };

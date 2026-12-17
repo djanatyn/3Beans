@@ -645,6 +645,7 @@ int ArmInterp::ldmiaW(uint32_t opcode) { // LDMIA Rn!, <Rlist>
     // Load the writeback value if it's not last or is the only listed register
     if ((opcode & 0xFFFF & ~(BIT(op0 + 1) - 1)) || (opcode & 0xFFFF) == BIT(op0))
         *registers[op0] = address;
+
     // Handle pipelining and THUMB switching
     if (~opcode & BIT(15)) return m + (m < 2);
     cpsr |= (*registers[15] & 0x1) << 5;
@@ -1114,13 +1115,7 @@ int ArmInterp::mrc(uint32_t opcode) { // MRC Pn,<cpopc>,Rd,Cn,Cm,<cp>
         return 1;
 
     case 15: // CP15
-        {
-            uint32_t value = core.cp15.readReg(id, cn, cm, cp);
-            if (((opcode >> 12) & 0xF) == 0xF)
-                cpsr = (cpsr & ~0xF0000000) | (value & 0xF0000000);
-            else
-                *rd = value;
-        }
+        *rd = core.cp15.readReg(id, cn, cm, cp);
         return 1;
     }
 
