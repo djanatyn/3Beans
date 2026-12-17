@@ -1355,6 +1355,7 @@ template <typename T> void Memory::ioWrite(CpuId id, uint32_t address, T value) 
             switch (base) {
                 DEF_IO08(0x10000000, writeCfg9Sysprot9(IO_PARAMS8)) // CFG9_SYSPROT9
                 DEF_IO08(0x10000001, writeCfg9Sysprot11(IO_PARAMS8)) // CFG9_SYSPROT11
+                DEF_IO08(0x10000002, writeCfg9Rst11(IO_PARAMS8)) // CFG9_RST11
                 DEF_IO16(0x10000010, core.cartridge.writeCfg9CardPower(IO_PARAMS)) // CFG9_CARD_POWER
                 DEF_IO32(0x10000200, writeCfg9Extmemcnt9(IO_PARAMS)) // CFG9_EXTMEMCNT9
                 DEF_IO32(0x10001000, core.interrupts.writeIrqIe(IO_PARAMS)) // IRQ_IE

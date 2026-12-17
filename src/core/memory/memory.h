@@ -72,6 +72,9 @@ public:
     template <typename T> T readFallback(CpuId id, uint32_t address);
     template <typename T> void writeFallback(CpuId id, uint32_t address, T value);
 
+    void markBoot11StackWrite(uint32_t address, uint32_t size);
+    uint8_t readCfg9Rst11() { return cfg9Rst11; }
+
 private:
     Core &core;
 
@@ -82,6 +85,8 @@ private:
     uint8_t fcram[0x8000000] = {}; // 128MB FCRAM
     uint8_t boot11[0x10000] = {}; // 64KB ARM11 boot ROM
     uint8_t boot9[0x10000] = {}; // 64KB ARM9 boot ROM
+    uint8_t boot11StackRam[0x2000] = {};
+    uint8_t boot11StackWritten[0x2000] = {};
     uint8_t *fcramExt = nullptr; // 128MB extended FCRAM
     uint8_t *vramExt = nullptr; // 4MB extended VRAM
 
@@ -92,6 +97,7 @@ private:
     uint32_t cfg11MpCnt = 0;
     uint8_t cfg9Sysprot9 = 0;
     uint8_t cfg9Sysprot11 = 0;
+    uint8_t cfg9Rst11 = BIT(0);
     uint32_t cfg9Extmemcnt9 = 0;
     uint32_t cfg9Bootenv = 0;
     uint32_t prngSource[3] = {};
@@ -120,6 +126,7 @@ private:
     void writeCfg11MpCnt(uint32_t mask, uint32_t value);
     void writeCfg9Sysprot9(uint8_t value);
     void writeCfg9Sysprot11(uint8_t value);
+    void writeCfg9Rst11(uint8_t value);
     void writeCfg9Extmemcnt9(uint32_t mask, uint32_t value);
     void writeCfg9Bootenv(uint32_t mask, uint32_t value);
 };
@@ -143,6 +150,8 @@ template <typename T> FORCE_INLINE void Memory::write(CpuId id, uint32_t address
 
     // Store an LSB-first value if the pointer exists, or fall back
     if (uint8_t *data = map.write) {
+        if (id != ARM9)
+            markBoot11StackWrite(address, sizeof(T));
         data += (address & 0xFFF);
         for (uint32_t i = 0; i < sizeof(T); i++)
             data[i] = value >> (i << 3);

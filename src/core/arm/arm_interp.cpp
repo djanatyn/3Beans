@@ -39,8 +39,10 @@ void ArmInterp::init() {
     registersUsr[15] = (id == ARM9) ? 0xFFFF0000 : 0x10000;
     flushPipeline();
 
-    // Don't start extra ARM11 cores right away
-    if (id == ARM11C || id == ARM11D)
+    // Hold the ARM11 cores in reset until Boot9 releases them
+    if ((id == ARM11A || id == ARM11B) && (core.memory.readCfg9Rst11() & BIT(0)))
+        halt(BIT(0));
+    else if (id == ARM11C || id == ARM11D)
         halt(BIT(0));
 }
 
