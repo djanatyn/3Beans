@@ -67,8 +67,17 @@ void Memory::reset() {
     memset(cfg11Wram32kData, 0, sizeof(cfg11Wram32kData));
     cfg11BrOverlayCnt = cfg11BrOverlayVal = cfg11MpCnt = 0;
     cfg9Sysprot9 = cfg9Sysprot11 = cfg9Extmemcnt9 = 0;
+    memset(boot11StackRam, 0, sizeof(boot11StackRam));
+    memset(boot11StackWritten, 0, sizeof(boot11StackWritten));
     updateMap(false, 0x0, 0xFFFFFFFF);
     updateMap(true, 0x0, 0xFFFFFFFF);
+}
+
+void Memory::markBoot11StackWrite(uint32_t address, uint32_t size) {
+    // Track data written through the writable ARM11 BootROM stack alias
+    for (uint64_t current = address; current < uint64_t(address) + size; current++)
+        if (current >= 0xFFFFE000 && current <= 0xFFFFFFFF)
+            boot11StackWritten[current - 0xFFFFE000] = 1;
 }
 
 void Memory::loadOtp(FILE *file) {
@@ -144,10 +153,9 @@ void Memory::updateMap(bool arm9, uint32_t start, uint32_t end) {
         else if (extend && address >= 0x28000000 && address < 0x30000000)
             map.write = &fcramExt[address & 0x7FFFFFF]; // 128MB extended FCRAM
 
-        // Use a hack to work around boot9strap 1.4's uninitialized stack
-        // TODO: fix this properly (it works on hardware)
+        // Keep writes to the hidden ARM11 BootROM stack alias in writable scratch RAM
         else if (!arm9 && address >= 0xFFFFE000)
-            map.write = &boot11[address & 0xFFFF];
+            map.write = &boot11StackRam[address & 0x1FFF];
     }
 
     // Update the virtual memory maps as well
@@ -160,6 +168,20 @@ template <typename T> T Memory::readFallback(CpuId id, uint32_t address) {
     // Forward a read to I/O registers if within range
     if (address >= 0x10000000 && address < 0x18000000)
         return ioRead<T>(id, address);
+
+    // Read back stack data written to the protected ARM11 BootROM alias
+    if (id != ARM9 && address >= 0xFFFFE000 &&
+        uint64_t(address) + sizeof(T) <= 0x100000000ULL) {
+        bool valid = true;
+        for (uint32_t i = 0; i < sizeof(T); i++)
+            if (!boot11StackWritten[(address - 0xFFFFE000) + i]) valid = false;
+        if (valid) {
+            T value = 0;
+            for (uint32_t i = 0; i < sizeof(T); i++)
+                value |= T(boot11StackRam[(address + i) & 0x1FFF]) << (i << 3);
+            return value;
+        }
+    }
 
     // Handle the ARM11 bootrom overlay if reads to it have fallen through
     if (id != ARM9 && (address < 0x20000 || address >= 0xFFFF0000))

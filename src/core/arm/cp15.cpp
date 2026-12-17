@@ -168,9 +168,11 @@ template <typename T> T Cp15::read(CpuId id, uint32_t address) {
 template <typename T> void Cp15::write(CpuId id, uint32_t address, T value) {
     // Get a pointer to mapped writable memory and adjust its tag to signal change
     uint8_t *data;
+    uint32_t traceAddress = address;
     if (id == ARM9) {
         // Align the address and write to ARM9 memory with TCM
         address &= ~(sizeof(T) - 1);
+        traceAddress = address;
         TcmMap &map = tcmMap[address >> 12];
         data = map.write;
         (*map.memTag)++;
@@ -180,6 +182,7 @@ template <typename T> void Cp15::write(CpuId id, uint32_t address, T value) {
         MmuMap &map = mmuMaps[id][address >> 12];
         if (map.tag != mmuTags[id]) updateEntry(id, address);
         if (!(data = map.write)) address = map.addr | (address & 0xFFF);
+        traceAddress = map.addr | (address & 0xFFF);
         (*map.memTag)++;
 
 #if LOG_LEVEL > 3
@@ -206,12 +209,16 @@ template <typename T> void Cp15::write(CpuId id, uint32_t address, T value) {
         // Write to ARM11 physical memory
         MemMap &map = core.memory.memMap11[address >> 12];
         data = map.write;
+        traceAddress = address;
         map.tag++;
     }
 
     // Fall back to write handlers for special cases
     if (!data)
         return core.memory.writeFallback<T>(id, address, value);
+
+    if (id != ARM9)
+        core.memory.markBoot11StackWrite(traceAddress, sizeof(T));
 
     // Write an LSB-first value to a direct memory pointer
     data += (address & 0xFFF);
